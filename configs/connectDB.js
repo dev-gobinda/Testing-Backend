@@ -1,0 +1,49 @@
+const { Sequelize } = require("sequelize");
+const mysql2 = require("mysql2");
+require("dotenv").config();
+
+const sequelize = new Sequelize(
+    process.env.DB_NAME,
+    process.env.DB_USER,
+    process.env.DB_PASSWORD,
+    {
+        host: process.env.DB_HOST,
+        port: Number(process.env.DB_PORT) || 4000,
+        dialect: process.env.DB_DIALECT || "mysql",
+        dialectModule: mysql2,
+        logging: false,
+        dialectOptions:
+            process.env.DB_SSL === "true"
+                ? {
+                    ssl: {
+                        minVersion: "TLSv1.2",
+                        rejectUnauthorized: true,
+                    },
+                }
+                : {},
+        pool: {
+            max: 5,
+            min: 0,
+            acquire: 30000,
+            idle: 10000,
+        },
+    }
+);
+
+let isConnected = false;
+
+const connectDB = async () => {
+    if (isConnected) return;
+    try {
+        await sequelize.authenticate();
+        await sequelize.sync();
+        isConnected = true;
+        console.log("TiDB Cloud connected successfully.");
+    } catch (error) {
+        console.error("Database connection failed:", error.message);
+        throw error;
+    }
+};
+
+module.exports = sequelize;
+module.exports.connectDB = connectDB;
